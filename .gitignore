@@ -1,0 +1,12 @@
+# local state and tooling
+.DS_Store
+.env
+.env.*
+.netlify/
+node_modules/
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+# stray local build output (the published build lives in site/)
+dist/
