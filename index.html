@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H2N Estimate Builder | Roofing and Home Repair Estimates</title>
+<meta name="description" content="A browser tool for writing roofing and home repair estimates with a price book, customer-ready PDFs and saved drafts. Runs entirely in your browser.">
+<link rel="icon" type="image/png" href="assets/logo-dark.png">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/jspdf.umd.min.js" defer></script>
+<script src="vendor/jspdf.plugin.autotable.min.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="assets/logo-dark.png" alt="H2N Home Services logo">
+    <div>
+      <div class="brand-name">Estimate Builder</div>
+      <div class="brand-sub">H2N Home Services <span class="demo-chip">Demo, sample prices</span></div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="build" role="tab">Build</button>
+    <button class="tab" data-view="preview" role="tab">Customer estimate</button>
+    <button class="tab" data-view="saved" role="tab">Saved <span class="badge" id="savedCount">0</span></button>
+    <button class="tab" data-view="pricebook" role="tab">Price book</button>
+  </nav>
+</header>
+
+<main>
+  <!-- BUILD VIEW -->
+  <section class="view active" id="view-build">
+    <div class="build-grid">
+      <div class="form-col">
+
+        <div class="card">
+          <div class="card-head"><span class="step"></span><h2>Type of work</h2></div>
+          <div class="cats" id="catPick" role="radiogroup" aria-label="Type of work"></div>
+        </div>
+
+        <div class="card">
+                    <div class="card-head"><span class="step"></span><h2>Customer &amp; job</h2>
+            <a class="sheet-link" id="openSheetLink" href="#" target="_blank" rel="noopener">Open Project Sheet ↗</a>
+          </div>
+          <div class="project-bar">
+            <label class="project-pick-label">Link to Project Sheet
+              <select id="projectPick"><option value="">New project (creates a new row)</option></select>
+            </label>
+            <button class="btn ghost sm" type="button" id="refreshProjectsBtn">Refresh</button>
+          </div>
+          <div class="grid g3">
+            <label>Customer name<input data-k="job.customer" placeholder="Jane Smith"></label>
+            <label>Phone<input data-k="job.phone" inputmode="tel" placeholder="(256) 555-0100"></label>
+            <label>Email<input data-k="job.email" type="email" placeholder="jane@email.com"></label>
+            <label class="span2">Property address<input data-k="job.address" placeholder="123 Main St"></label>
+            <label>City, State ZIP<input data-k="job.city" placeholder="Huntsville, AL 35801"></label>
+            <label>Estimate #<input data-k="job.estNo"></label>
+            <label>Date<input data-k="job.date" type="date"></label>
+            <label>Valid for (days)<input data-k="job.validDays" type="number" min="0"></label>
+            <label>Job type
+              <select data-k="job.type">
+                <option>Repair</option><option>Replacement</option><option>New install</option><option>Remodel</option><option>Maintenance</option><option>Insurance claim</option><option>New construction</option>
+              </select>
+            </label>
+            <label class="span2">Insurance claim # / adjuster (optional)<input data-k="job.claim" placeholder="Claim # or adjuster name"></label>
+            <label class="span3">Description of work (shows on the estimate)<textarea data-k="job.desc" rows="2" placeholder="e.g. Replace rotted fascia on front of house and re-hang gutter"></textarea></label>
+          </div>
+        </div>
+
+        <div class="card roof-only">
+          <div class="card-head"><span class="step"></span><h2>Roof measurements</h2>
+            <div class="seg" role="radiogroup" aria-label="Measurement mode">
+              <button data-mode="report" class="on">From roof report</button>
+              <button data-mode="footprint">Footprint × pitch</button>
+            </div>
+          </div>
+          <div class="grid g4">
+            <label class="mode-report">Roof area (sq ft)<input data-k="roof.area" type="number" min="0" inputmode="decimal"></label>
+            <label class="mode-footprint hidden">Footprint incl. overhang (sq ft)<input data-k="roof.footprint" type="number" min="0" inputmode="decimal"></label>
+            <label>Predominant pitch
+              <select data-k="roof.pitch" id="pitchSel"></select>
+            </label>
+            <label>Waste %<input data-k="roof.waste" type="number" min="0" max="40" inputmode="decimal"></label>
+            <label>Stories
+              <select data-k="roof.stories"><option value="1">1</option><option value="2">2</option><option value="3">3+</option></select>
+            </label>
+            <label>Layers to tear off
+              <select data-k="roof.layers"><option value="0">0 (new / overlay)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+            </label>
+          </div>
+          <div class="calc-strip" id="areaStrip"></div>
+
+          <h3 class="sub">Linear feet</h3>
+          <div class="grid g5">
+            <label>Eaves<input data-k="roof.eaves" type="number" min="0" inputmode="decimal"></label>
+            <label>Rakes<input data-k="roof.rakes" type="number" min="0" inputmode="decimal"></label>
+            <label>Ridges<input data-k="roof.ridge" type="number" min="0" inputmode="decimal"></label>
+            <label>Hips<input data-k="roof.hip" type="number" min="0" inputmode="decimal"></label>
+            <label>Valleys<input data-k="roof.valley" type="number" min="0" inputmode="decimal"></label>
+            <label>Ridge vent<input data-k="roof.ridgeVent" type="number" min="0" inputmode="decimal"></label>
+          </div>
+
+          <h3 class="sub">Counts</h3>
+          <div class="grid g5">
+            <label>Pipe boots<input data-k="roof.pipes" type="number" min="0"></label>
+            <label>Box / turtle vents<input data-k="roof.vents" type="number" min="0"></label>
+            <label>Chimneys<input data-k="roof.chimneys" type="number" min="0"></label>
+            <label>Skylights<input data-k="roof.skylights" type="number" min="0"></label>
+            <label>Decking sheets to replace<input data-k="roof.decking" type="number" min="0"></label>
+          </div>
+        </div>
+
+        <div class="card roof-only">
+          <div class="card-head"><span class="step"></span><h2>Shingle system</h2></div>
+          <div class="tiers" id="tierPick"></div>
+          <label class="check"><input type="checkbox" data-k="opts.showTiers"> Show Good / Better / Best options on the customer estimate</label>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="step"></span><h2 id="liTitle">Extra line items</h2>
+            <button class="btn ghost sm" id="addExtra">+ Add item</button>
+          </div>
+          <p class="hint" id="liHint"></p>
+          <div class="chips" id="quickChips"></div>
+          <div class="extras" id="extras"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="step"></span><h2>Markup &amp; terms</h2></div>
+          <div class="grid g4">
+            <label>Overhead %<input data-k="money.overhead" type="number" min="0" inputmode="decimal"></label>
+            <label>Profit %<input data-k="money.profit" type="number" min="0" inputmode="decimal"></label>
+            <label>Sales tax on materials % <span class="subhint">(internal material supply tax — not shown on the customer estimate)</span><input data-k="money.tax" type="number" min="0" inputmode="decimal"></label>
+            <label>Discount ($)<input data-k="money.discount" type="number" min="0" inputmode="decimal"></label>
+            <label>Deposit %<input data-k="money.deposit" type="number" min="0" max="100" inputmode="decimal"></label>
+            <label class="span3">Notes to customer<textarea data-k="job.notes" rows="2"></textarea></label>
+          </div>
+          <label class="check"><input type="checkbox" data-k="opts.trip"> Add trip / service charge (<span id="tripAmt"></span>)</label>
+          <label class="check tight"><input type="checkbox" data-k="opts.minimum"> Apply minimum job charge (<span id="minAmt"></span>)</label>
+          <label class="check tight"><input type="checkbox" data-k="opts.detail"> Show itemized line prices on the customer estimate</label>
+        </div>
+      </div>
+
+      <aside class="summary-col">
+        <div class="summary card dark" id="summary"></div>
+        <div class="actions">
+          <button class="btn primary" id="saveBtn">Save estimate</button>
+          <div class="sync-status" id="syncStatus"></div>
+          <button class="btn" id="toPreview">View customer estimate</button>
+          <button class="btn ghost" id="newBtn">New estimate</button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Internal breakdown</h2><span class="hint">Your cost — not shown to the customer</span></div>
+      <div class="table-wrap"><table class="lines" id="lineTable"></table></div>
+    </div>
+  </section>
+
+  <!-- PREVIEW VIEW -->
+  <section class="view" id="view-preview">
+    <div class="preview-bar">
+      <button class="btn" id="backBuild">← Back to build</button>
+      <div class="spacer"></div>
+      <button class="btn" id="printBtn">Print</button>
+      <button class="btn primary" id="pdfBtn">Download PDF</button>
+    </div>
+    <div class="paper" id="paper"></div>
+  </section>
+
+  <!-- SAVED VIEW -->
+  <section class="view" id="view-saved">
+    <div class="card">
+      <div class="card-head"><h2>Saved estimates</h2>
+        <div class="row-gap">
+          <button class="btn ghost sm" id="exportBtn">Export all (.json)</button>
+          <label class="btn ghost sm filebtn">Import .json<input type="file" id="importFile" accept="application/json"></label>
+        </div>
+      </div>
+      <p class="hint" id="storageNote"></p>
+      <div id="savedList"></div>
+    </div>
+  </section>
+
+  <!-- PRICE BOOK VIEW -->
+  <section class="view" id="view-pricebook">
+    <div class="card">
+      <div class="card-head"><h2>Company info</h2></div>
+      <div class="grid g3">
+        <label>Company name<input data-k="company.name"></label>
+        <label>Phone<input data-k="company.phone"></label>
+        <label>Email<input data-k="company.email"></label>
+        <label class="span2">Address<input data-k="company.address"></label>
+        <label>License / insurance #<input data-k="company.license"></label>
+        <label class="span3">Warranty / terms text<textarea data-k="company.terms" rows="3"></textarea></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Service charges</h2><span class="hint">Added to the customer price as-is (no markup)</span></div>
+      <div class="grid g3">
+        <label>Trip / service charge ($)<input data-pb-s="trip" type="number" min="0" inputmode="decimal"></label>
+        <label>Minimum job charge ($)<input data-pb-s="minimum" type="number" min="0" inputmode="decimal"></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Saved line items</h2><span class="hint">These show up as quick-add buttons for the matching type of work</span>
+        <button class="btn ghost sm" id="addQuick">+ Add saved item</button></div>
+      <div id="quickEdit"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Shingle tiers</h2><span class="hint">Price per bundle (3 bundles = 1 square)</span></div>
+      <div id="tierEdit"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Roofing unit costs</h2><span class="hint">Sample figures for demonstration only. Replace them with your own supplier and crew rates.</span></div>
+      <div class="table-wrap"><table class="pb" id="pbTable"></table></div>
+      <div class="row-gap top">
+        <button class="btn ghost sm" id="resetPB">Reset price book to defaults</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal hidden" id="modal"><div class="modal-box"><p id="modalMsg"></p><div class="row-gap"><button class="btn ghost" id="modalNo">Cancel</button><button class="btn primary" id="modalYes">Confirm</button></div></div></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
