@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 14 * * 1" # weekly link check, Mondays
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: |
+          node --check app.js
+          node --check config.js
+      - name: Check that every local file the page loads exists
+        run: |
+          for f in $(grep -oE '(src|href)="[^"#:]+\.(js|css|png|jpg)"' index.html | sed -E 's/.*="//; s/"//'); do
+            test -f "$f" || { echo "missing: $f"; exit 1; }
+          done
+      - name: Check links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --max-retries 2 --accept "200..=299,403,429" README.md
+          fail: true
