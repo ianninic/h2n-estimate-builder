@@ -7,9 +7,7 @@ A browser tool for writing roofing and home repair estimates: pick the type of w
 
 ![Building a roofing estimate from start to a customer-ready page](docs/screenshots/demo.gif)
 
-**Live demo:** https://h2n-estimate.hsvnewhomes.com
-
-The demo runs entirely in your browser. Nothing you type is sent anywhere, and the prices in it are sample figures, not H2N's real price list.
+The tool runs entirely in your browser. Nothing you type is sent anywhere, and the prices in it are sample figures, not H2N's real price list.
 
 ## Features
 

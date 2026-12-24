@@ -1,10 +1,10 @@
 (() => {
+'use strict';
 /* Optional Google Apps Script sync. Leave config.js empty for a fully local tool (the default). */
 const CFG = window.H2N_CONFIG || {};
 const APPS_SCRIPT_URL = CFG.syncUrl || '';
 const PROJECT_SHEET_URL = CFG.sheetUrl || '';
 const SYNC_ON = Boolean(APPS_SCRIPT_URL);
-'use strict';
 
 /* ---------- Defaults ---------- */
 const PITCHES = [
@@ -610,7 +610,7 @@ async function loadSheetProjects(quiet = false) {
       renderProjectPicker();
       if (!quiet) toast('Loaded ' + sheetProjects.length + ' project(s) from the Project Sheet');
     } else if (!quiet) {
-      toast('Project Sheet connection will be available after the portal update is deployed.');
+      toast('The Project Sheet did not return a project list.');
     }
   } catch (err) {
     if (!quiet) toast('Could not reach the Project Sheet. You can still save estimates on this device.');
@@ -653,7 +653,7 @@ async function pushEstimateToSheet(estData, recId) {
     body: JSON.stringify(payload)
   });
   const out = parseScriptJson(await res.text());
-  if (!out || !out.ok) throw new Error((out && out.error) || 'Project Sheet connection will be available after the portal update is deployed.');
+  if (!out || !out.ok) throw new Error((out && out.error) || 'The Project Sheet did not return a project list.');
   if (out.projectId) {
     estData.projectId = out.projectId;
     if (S.est.id === recId) S.est.projectId = out.projectId;
